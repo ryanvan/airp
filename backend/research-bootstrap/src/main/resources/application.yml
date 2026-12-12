@@ -1,0 +1,75 @@
+server:
+  port: ${AIRP_SERVER_PORT:8080}
+
+spring:
+  application:
+    name: airp
+  profiles:
+    active: ${AIRP_PROFILE:local}
+  datasource:
+    url: ${AIRP_DB_URL:jdbc:mysql://127.0.0.1:3306/airp?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${AIRP_DB_USERNAME:airp}
+    password: ${AIRP_DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${AIRP_REDIS_HOST:127.0.0.1}
+      port: ${AIRP_REDIS_PORT:6379}
+      timeout: 2s
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    db-config:
+      id-type: auto
+
+springdoc:
+  packages-to-scan: com.airp.web.controller
+  paths-to-match: /api/**
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+airp:
+  workspace:
+    allowed-roots:
+      - ${AIRP_WORKSPACE_ROOT:/Users/Shared/airp-workspaces}
+    temp-root: ${AIRP_TEMP_ROOT:${java.io.tmpdir}/airp-agent-workspaces}
+  task:
+    pool:
+      core-size: ${AIRP_TASK_CORE:2}
+      max-size: ${AIRP_TASK_MAX:4}
+      queue-capacity: ${AIRP_TASK_QUEUE:20}
+    default-timeout-seconds: ${AIRP_TASK_TIMEOUT:300}
+  pi:
+    version: ${PI_AGENT_VERSION:0.9.0}
+    executable: ${PI_AGENT_EXECUTABLE:pi}
+    rpc-mode: true
+    max-processes: ${AIRP_PI_MAX_PROCESSES:2}
+    abort-grace-seconds: ${AIRP_PI_ABORT_GRACE:5}
+    no-tools: true
+    provider: ${PI_PROVIDER:}
+    model: ${PI_MODEL:}
+    require-api-key: ${AIRP_PI_REQUIRE_API_KEY:false}
+
+logging:
+  level:
+    root: INFO
+    com.airp: INFO

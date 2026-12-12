@@ -63,7 +63,7 @@ PiRpcClient
 
 | 组件 | 技术 |
 |---|---|
-| JDK | Java 17 |
+| JDK | Java 21 |
 | 后端框架 | Spring Boot 3 |
 | 构建工具 | Maven |
 | ORM | MyBatis-Plus |
@@ -321,7 +321,7 @@ research-project       research-task
 
 要求：
 
-1. JDK 17。
+1. JDK 21。
 2. Spring Boot 3。
 3. MyBatis-Plus。
 4. MySQL 8。
@@ -1132,7 +1132,7 @@ curl -X POST http://localhost:8080/api/research/tasks \
   -d '{
     "projectId": 1,
     "taskName": "AIRP 技术研究测试",
-    "question": "请简要解释 Java 17 的主要特性，并给出适合 Spring Boot 项目的建议。",
+    "question": "请简要解释 Java 21 的主要特性，并给出适合 Spring Boot 项目的建议。",
     "agentType": "PROJECT_ANALYST",
     "timeoutSeconds": 300
   }'

@@ -1,0 +1,66 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: airp-mysql
+    ports:
+      - "127.0.0.1:3306:3306"
+    environment:
+      MYSQL_DATABASE: airp
+      MYSQL_USER: ${AIRP_DB_USERNAME:-airp}
+      MYSQL_PASSWORD: ${AIRP_DB_PASSWORD:-change_me}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me_root}
+    volumes:
+      - airp-mysql:/var/lib/mysql
+      - ./database/init/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    container_name: airp-redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: airp-backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      AIRP_PROFILE: prod
+      AIRP_DB_URL: jdbc:mysql://mysql:3306/airp?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+      AIRP_DB_USERNAME: ${AIRP_DB_USERNAME:-airp}
+      AIRP_DB_PASSWORD: ${AIRP_DB_PASSWORD:-change_me}
+      AIRP_REDIS_HOST: redis
+      AIRP_REDIS_PORT: 6379
+      PI_AGENT_VERSION: ${PI_AGENT_VERSION:-0.9.0}
+      PI_AGENT_EXECUTABLE: ${PI_AGENT_EXECUTABLE:-/usr/local/bin/pi}
+      PI_PROVIDER: ${PI_PROVIDER:-}
+      PI_MODEL: ${PI_MODEL:-}
+      AIRP_PI_REQUIRE_API_KEY: ${AIRP_PI_REQUIRE_API_KEY:-false}
+      AIRP_WORKSPACE_ROOT: /workspaces
+      AIRP_TEMP_ROOT: /tmp/airp-agent-workspaces
+    volumes:
+      - ${AIRP_WORKSPACE_ROOT:-./workspaces}:/workspaces:ro
+    restart: unless-stopped
+
+volumes:
+  airp-mysql:

@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: ${AIRP_DB_URL}
+    username: ${AIRP_DB_USERNAME}
+    password: ${AIRP_DB_PASSWORD}
+  data:
+    redis:
+      host: ${AIRP_REDIS_HOST}
+      port: ${AIRP_REDIS_PORT:6379}
+      password: ${AIRP_REDIS_PASSWORD:}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.airp: INFO
