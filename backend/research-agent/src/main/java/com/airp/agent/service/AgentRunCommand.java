@@ -4,6 +4,7 @@ import com.airp.runtime.executor.AgentExecutionContext;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
@@ -17,7 +18,9 @@ public record AgentRunCommand(
         Path projectPath,
         Duration timeout,
         BooleanSupplier cancellation,
-        Map<String, String> environment
+        Map<String, String> environment,
+        List<String> tools,
+        Map<String, String> priorArtifacts
 ) {
     public AgentExecutionContext toContext(Path workingDirectory) {
         return new AgentExecutionContext(
@@ -30,7 +33,8 @@ public record AgentRunCommand(
                 workingDirectory,
                 timeout,
                 cancellation,
-                environment
+                environment,
+                tools
         );
     }
 }

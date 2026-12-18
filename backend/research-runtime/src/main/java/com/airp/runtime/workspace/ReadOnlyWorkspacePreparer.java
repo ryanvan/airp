@@ -1,8 +1,8 @@
 package com.airp.runtime.workspace;
 
+import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
 import java.io.IOException;
 import java.nio.file.FileSystems;
 import java.nio.file.FileVisitResult;
@@ -14,19 +14,27 @@ import java.nio.file.attribute.PosixFilePermission;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+
+
 
 /**
  * 为每次研究复制一份临时目录，并尽量去掉写权限。
  * 这不是强安全沙箱：子进程和 Java 进程是同一个系统用户，仍然可以自行 chmod。
- * 真正挡住改写的是「不把原始目录当作工作目录」以及启动参数里的 --no-tools。
+ * 原始目录不会作为工作目录。默认只启用 read、grep、find、ls，不启用 write、edit、bash。
+ * @author ryanvan
  */
 public final class ReadOnlyWorkspacePreparer {
 
     private static final Logger log = LoggerFactory.getLogger(ReadOnlyWorkspacePreparer.class);
 
     public Path prepare(Path source, Path tempRoot) throws IOException {
+        return prepare(source, tempRoot, Map.of());
+    }
+
+    public Path prepare(Path source, Path tempRoot, Map<String, String> artifacts) throws IOException {
         Path realSource = source.toRealPath();
         if (!Files.isDirectory(realSource)) {
             throw new IOException("研究项目不是目录");
@@ -38,8 +46,23 @@ public final class ReadOnlyWorkspacePreparer {
         }
         Path runDir = Files.createDirectories(realTemp.resolve("run-" + UUID.randomUUID()));
         copyTree(realSource, runDir);
+        writeArtifacts(runDir, artifacts);
         makeReadOnly(runDir);
         return runDir;
+    }
+
+    private void writeArtifacts(Path runDir, Map<String, String> artifacts) throws IOException {
+        if (artifacts == null || artifacts.isEmpty()) {
+            return;
+        }
+        Path directory = Files.createDirectories(runDir.resolve(".airp").resolve("artifacts"));
+        for (Map.Entry<String, String> entry : artifacts.entrySet()) {
+            String name = entry.getKey();
+            if (name == null || !name.matches("[A-Za-z0-9._-]+")) {
+                throw new IOException("产物文件名不合法: " + name);
+            }
+            Files.writeString(directory.resolve(name), entry.getValue() == null ? "" : entry.getValue());
+        }
     }
 
     public void deleteWorkspace(Path runDir, Path tempRoot) throws IOException {
@@ -70,6 +93,7 @@ public final class ReadOnlyWorkspacePreparer {
     private void copyTree(Path source, Path target) throws IOException {
         Files.walkFileTree(source, new SimpleFileVisitor<>() {
             @Override
+            @NotNull
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
                 if (Files.isSymbolicLink(dir)) {
                     return FileVisitResult.SKIP_SUBTREE;
@@ -85,6 +109,7 @@ public final class ReadOnlyWorkspacePreparer {
             }
 
             @Override
+            @NotNull
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
                 if (Files.isSymbolicLink(file)) {
                     log.debug("跳过符号链接，避免工作区指向原始项目外部: {}", file);

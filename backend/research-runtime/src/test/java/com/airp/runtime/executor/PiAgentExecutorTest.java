@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PiAgentExecutorTest {
@@ -109,6 +110,35 @@ class PiAgentExecutorTest {
     }
 
     @Test
+    void dotenvApiKeyIsForwardedToMiniMax(@TempDir Path dir) throws Exception {
+        Path executable = dir.resolve("pi");
+        Path seen = dir.resolve("seen-key");
+        Files.writeString(executable, """
+                #!/bin/sh
+                if [ "$1" = "--version" ]; then
+                  echo "pi 0.9.0 (test)"
+                  exit 0
+                fi
+                printf '%s' "$MINIMAX_CN_API_KEY" > seen-key
+                exit 0
+                """);
+        assertTrue(executable.toFile().setExecutable(true));
+        manager = new PiProcessManager(1);
+        PiAgentExecutor executor = new PiAgentExecutor(manager, new PiRuntimeSettings(
+                "0.9.0", executable.toString(), 1, Duration.ofSeconds(1), true,
+                "minimax-cn", "MiniMax-M3", true), mapper, "from-dotenv");
+        AgentExecutionResult result = executor.execute(context(dir, Map.of(), Duration.ofSeconds(5), new AtomicBoolean(false)));
+        assertNotNull(result.processId());
+        String seenKey = Files.readString(seen);
+        String inherited = System.getenv("MINIMAX_CN_API_KEY");
+        if (inherited == null || inherited.isBlank()) {
+            assertEquals("from-dotenv", seenKey);
+        } else {
+            assertEquals(inherited, seenKey);
+        }
+    }
+
+    @Test
     void versionMismatchFails(@TempDir Path dir) throws Exception {
         Path executable = dir.resolve("pi");
         Files.writeString(executable, """
@@ -137,13 +167,15 @@ class PiAgentExecutorTest {
 
     private static AgentExecutionContext context(Path dir, Map<String, String> env, Duration timeout, AtomicBoolean cancel) {
         return new AgentExecutionContext(
-                "exec-1", 7, "研究问题", "只读", null, null, dir, timeout, cancel::get, env);
+                "exec-1", 7, "研究问题", "只读", null, null, dir, timeout, cancel::get, env, null);
     }
 
     private static Path wrapper(Path dir) throws Exception {
         Path script = dir.resolve("mock_pi.py");
         try (InputStream input = PiAgentExecutorTest.class.getResourceAsStream("/mock_pi.py")) {
+          if (input != null) {
             Files.copy(input, script);
+          }
         }
         Path wrapper = dir.resolve("pi");
         Files.writeString(wrapper, "#!/bin/sh\n"

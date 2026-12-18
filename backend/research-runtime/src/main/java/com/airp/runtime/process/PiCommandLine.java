@@ -8,6 +8,7 @@ import java.util.List;
 
 /**
  * 只使用本机 `pi --help` 里确认过的参数。用户问题不进入参数数组，而是走 RPC stdin。
+ * @author ryan
  */
 public final class PiCommandLine {
 
@@ -23,9 +24,16 @@ public final class PiCommandLine {
         command.add("--no-skills");
         command.add("--no-context-files");
         command.add("--no-prompt-templates");
-        command.add("--hide-cwd-in-prompt");
         if (settings.noTools()) {
             command.add("--no-tools");
+            command.add("--hide-cwd-in-prompt");
+        } else {
+            String tools = context.tools().isEmpty() ? "read,grep,find,ls" : String.join(",", context.tools());
+            command.add("--tools");
+            command.add(tools);
+            command.add("--no-implicit-tools");
+            command.add("--approval-mode");
+            command.add("yolo");
         }
         String provider = firstNonBlank(context.provider(), settings.provider());
         if (provider != null) {

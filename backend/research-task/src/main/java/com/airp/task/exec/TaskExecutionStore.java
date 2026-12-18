@@ -22,6 +22,7 @@ import java.util.UUID;
 
 /**
  * 执行前后的短事务。等待 pi 的时间不能放进这些方法里。
+ * @author ryanvan
  */
 @Service
 public class TaskExecutionStore {
@@ -108,6 +109,96 @@ public class TaskExecutionStore {
         executions.updateResult(executionId, ExecutionStatus.PENDING, ExecutionStatus.RUNNING,
                 null, null, null, null, now, null, null, now);
         return Optional.of(new StartedTask(task, project, agent, executionId, now));
+    }
+
+    @Transactional
+    public Optional<StartedTask> beginArchitecture(long taskId) {
+        ResearchTask task = tasks.findById(taskId).orElse(null);
+        if (task == null || task.taskStatus().terminal()) {
+            return Optional.empty();
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (cancellationRegistry.requested(taskId)
+                && (task.taskStatus() == TaskStatus.PENDING || task.taskStatus() == TaskStatus.QUEUED)) {
+            stateManager.transition(taskId, task.taskStatus(), TaskStatus.CANCELLED,
+                    "用户已取消", true, null, false, now, true);
+            return Optional.empty();
+        }
+        if (task.taskStatus() != TaskStatus.PENDING && task.taskStatus() != TaskStatus.QUEUED) {
+            return Optional.empty();
+        }
+        ResearchProject project = projects.findById(task.projectId()).orElse(null);
+        if (project == null) {
+            stateManager.transition(taskId, task.taskStatus(), TaskStatus.FAILED,
+                    "项目不存在或已删除", true, null, false, now, true);
+            return Optional.empty();
+        }
+        boolean running = stateManager.transition(taskId, task.taskStatus(), TaskStatus.RUNNING,
+                null, false, now, true, null, false);
+        if (!running) {
+            return Optional.empty();
+        }
+        return Optional.of(new StartedTask(tasks.findById(taskId).orElse(task), project, null, null, now));
+    }
+
+    @Transactional
+    public String openStep(StartedTask started, com.airp.model.domain.ResearchAgent agent) {
+        LocalDateTime now = LocalDateTime.now();
+        String executionId = UUID.randomUUID().toString();
+        executions.insert(new com.airp.model.domain.AgentExecution(
+                null,
+                started.task().id(),
+                agent.id(),
+                executionId,
+                null,
+                null,
+                ExecutionStatus.RUNNING,
+                started.task().taskQuestion(),
+                null,
+                null,
+                now,
+                null,
+                null,
+                now,
+                now
+        ));
+        return executionId;
+    }
+
+    @Transactional
+    public void finishStepExecution(String executionId, AgentExecutionResult result) {
+        LocalDateTime now = LocalDateTime.now();
+        int updated = executions.updateResult(
+                executionId,
+                ExecutionStatus.RUNNING,
+                result.status(),
+                result.outputContent(),
+                result.errorMessage(),
+                result.processId(),
+                result.sessionId(),
+                result.startedAt() == null ? now : result.startedAt(),
+                result.completedAt() == null ? now : result.completedAt(),
+                result.durationMs(),
+                now
+        );
+        if (updated != 1) {
+            throw new IllegalStateException("执行记录保存失败");
+        }
+    }
+
+    @Transactional
+    public void finishArchitecture(long taskId, TaskStatus target, String errorMessage) {
+        ResearchTask current = tasks.findById(taskId).orElse(null);
+        if (current == null || current.taskStatus().terminal()) {
+            return;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        TaskStatus next = target;
+        if (current.taskStatus() == TaskStatus.CANCEL_REQUESTED && next == TaskStatus.SUCCEEDED) {
+            next = TaskStatus.CANCELLED;
+        }
+        stateManager.transition(taskId, current.taskStatus(), next, errorMessage, errorMessage != null,
+                null, false, now, true);
     }
 
     @Transactional

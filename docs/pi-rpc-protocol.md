@@ -18,6 +18,8 @@
 pi --mode rpc
 --no-session
 --no-tools
+--tools
+--approval-mode
 --no-skills
 --no-context-files
 --no-prompt-templates
@@ -27,7 +29,7 @@ pi --mode rpc
 --model
 ```
 
-`--rpc` 是 `--mode rpc` 的别名。通信是 stdin/stdout 上的 JSON Lines，一行一个 JSON 对象。stderr 单独输出，不能和 stdout 合并。
+`--rpc` 是 `--mode rpc` 的别名。本机 0.9.0 在 `pi --mode rpc --no-implicit-tools` 下可以完成 `get_state`。通信是 stdin/stdout 上的 JSON Lines，一行一个 JSON 对象。stderr 单独输出，不能和 stdout 合并。
 
 ## 已核对的消息
 

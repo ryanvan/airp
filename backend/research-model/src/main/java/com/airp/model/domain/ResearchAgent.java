@@ -13,6 +13,9 @@ public record ResearchAgent(
         String modelProvider,
         String modelName,
         boolean enabled,
+        Integer timeoutSeconds,
+        int maxRetries,
+        boolean useCustomPrompt,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {

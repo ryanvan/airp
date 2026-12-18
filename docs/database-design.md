@@ -19,3 +19,7 @@
 一个任务可以有多条执行记录。`execution_id` 唯一。保存输入、最终输出、错误、进程号、会话号、开始结束时间和耗时。
 
 应用重启时，未结束的任务和执行记录会被记为 `FAILED`。
+
+## 架构研究工作流
+
+`research_workflow` 记录任务使用 `ARCHITECTURE`。`research_workflow_step` 保存五个角色的并行组和状态。`research_artifact` 保存交接用的 Markdown，同一任务同一文件名只保留最新一份。已有数据库执行 `database/migrate/002_architecture_workflow.sql`。

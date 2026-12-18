@@ -10,8 +10,10 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
+/**
+ * @author ryanvan
+ */
 @Repository
 public class AgentExecutionRepositoryImpl implements AgentExecutionRepository {
 
@@ -28,15 +30,7 @@ public class AgentExecutionRepositoryImpl implements AgentExecutionRepository {
         return PersistenceMapper.toDomain(entity);
     }
 
-    @Override
-    public Optional<AgentExecution> findByExecutionId(String executionId) {
-        AgentExecutionEntity entity = mapper.selectOne(new LambdaQueryWrapper<AgentExecutionEntity>()
-                .eq(AgentExecutionEntity::getExecutionId, executionId)
-                .last("LIMIT 1"));
-        return Optional.ofNullable(PersistenceMapper.toDomain(entity));
-    }
-
-    @Override
+  @Override
     public List<AgentExecution> findByTaskId(Long taskId) {
         return mapper.selectList(new LambdaQueryWrapper<AgentExecutionEntity>()
                         .eq(AgentExecutionEntity::getTaskId, taskId)
@@ -76,5 +70,11 @@ public class AgentExecutionRepositoryImpl implements AgentExecutionRepository {
     @Override
     public int failUnfinished(String reason, LocalDateTime completedAt) {
         return mapper.failUnfinished(reason, completedAt);
+    }
+
+    @Override
+    public void deleteByTaskId(long taskId) {
+        mapper.delete(new LambdaQueryWrapper<AgentExecutionEntity>()
+                .eq(AgentExecutionEntity::getTaskId, taskId));
     }
 }

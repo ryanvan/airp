@@ -64,7 +64,7 @@ airp:
     rpc-mode: true
     max-processes: ${AIRP_PI_MAX_PROCESSES:2}
     abort-grace-seconds: ${AIRP_PI_ABORT_GRACE:5}
-    no-tools: true
+    no-tools: ${AIRP_PI_NO_TOOLS:false}
     provider: ${PI_PROVIDER:}
     model: ${PI_MODEL:}
     require-api-key: ${AIRP_PI_REQUIRE_API_KEY:false}

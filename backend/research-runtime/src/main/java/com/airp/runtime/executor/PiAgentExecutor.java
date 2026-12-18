@@ -3,6 +3,7 @@ package com.airp.runtime.executor;
 import com.airp.model.enums.ExecutionStatus;
 import com.airp.runtime.process.PiCommandLine;
 import com.airp.runtime.process.PiProcessConfig;
+import com.airp.runtime.process.PiProcessEnvironment;
 import com.airp.runtime.process.PiProcessHandle;
 import com.airp.runtime.process.PiProcessManager;
 import com.airp.runtime.process.PiRuntimeSettings;
@@ -23,10 +24,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
  * 单次研究的执行器：启动独立进程、发送 prompt、只把 agent_end 当作最终结果。
+ * @author ryanvan
  */
 public final class PiAgentExecutor {
 
@@ -37,11 +40,20 @@ public final class PiAgentExecutor {
     private final PiProcessManager processManager;
     private final PiRuntimeSettings settings;
     private final ObjectMapper mapper;
+    private final String configuredApiKey;
 
     public PiAgentExecutor(PiProcessManager processManager, PiRuntimeSettings settings, ObjectMapper mapper) {
+        this(processManager, settings, mapper, null);
+    }
+
+    public PiAgentExecutor(PiProcessManager processManager,
+                           PiRuntimeSettings settings,
+                           ObjectMapper mapper,
+                           String configuredApiKey) {
         this.processManager = processManager;
         this.settings = settings;
         this.mapper = mapper;
+        this.configuredApiKey = blank(configuredApiKey) ? null : configuredApiKey;
     }
 
     public AgentExecutionResult execute(AgentExecutionContext context) {
@@ -66,15 +78,26 @@ public final class PiAgentExecutor {
                                 + "，实际输出: " + abbreviate(versionOutput, 300),
                         null, null, null);
             }
-            if (settings.requireApiKey() && blank(System.getenv("PI_API_KEY"))) {
+            String apiKey = PiProcessEnvironment.firstPresent(
+                    context.environment().get("PI_API_KEY"),
+                    configuredApiKey,
+                    System.getenv("PI_API_KEY"));
+            if (settings.requireApiKey() && blank(apiKey)) {
                 return finish(context, startedAt, startedMillis, ExecutionStatus.FAILED,
                         null, "配置错误: API Key 未配置", null, null, null);
             }
+            String provider = PiProcessEnvironment.firstPresent(context.provider(), settings.provider());
+            String credentialVariable = PiProcessEnvironment.credentialVariable(provider);
+            Map<String, String> environment = PiProcessEnvironment.withApiKey(
+                    context.environment(),
+                    provider,
+                    apiKey,
+                    credentialVariable == null ? null : System.getenv(credentialVariable));
             List<String> command = PiCommandLine.build(executable, settings, context);
             handle = processManager.start(new PiProcessConfig(
                     command,
                     context.workingDirectory(),
-                    context.environment(),
+                    environment,
                     context.taskId(),
                     Duration.ofSeconds(2)
             ));
@@ -149,7 +172,7 @@ public final class PiAgentExecutor {
                 forced = true;
                 exit = handle.awaitExit(settings.abortGrace(), true);
             }
-            if (!forced && exit != null && exit != 0) {
+            if (!forced && exit != 0) {
                 return finish(context, startedAt, startedMillis, ExecutionStatus.FAILED,
                         turn.text, "进程退出码非零: " + exit, exit, pid, sessionId);
             }

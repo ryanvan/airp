@@ -1,8 +1,14 @@
 package com.airp.model.enums;
 
 /**
- * 第一阶段只启用单 Agent。新增类型时需要同时补齐种子数据和执行分支。
+ * 研究角色。SINGLE 工作流只用 PROJECT_ANALYST。
+ * ARCHITECTURE 工作流按 {@link com.airp.model.workflow.ArchitectureWorkflow} 的分组使用全部角色。
+ * @author ryanvan
  */
 public enum AgentType {
-    PROJECT_ANALYST
+    PROJECT_ANALYST,
+    TECHNOLOGY_RESEARCHER,
+    ARCHITECTURE_REVIEWER,
+    VERIFICATION_ENGINEER,
+    REPORT_SYNTHESIZER
 }

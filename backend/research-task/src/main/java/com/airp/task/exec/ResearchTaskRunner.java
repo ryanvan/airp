@@ -17,6 +17,7 @@ import java.util.Map;
 
 /**
  * 线程池里的执行入口。HTTP 线程只负责把任务放进队列。
+ * @author ryanvan
  */
 @Service
 public class ResearchTaskRunner {
@@ -27,15 +28,21 @@ public class ResearchTaskRunner {
     private final TaskCancellationRegistry cancellationRegistry;
     private final TaskExecutionStore store;
     private final AgentExecutionService agentExecutionService;
+    private final com.airp.model.repo.ArchitectureRunRepository architectureRuns;
+    private final ArchitectureOrchestrator architectureOrchestrator;
 
     public ResearchTaskRunner(TaskLock taskLock,
                               TaskCancellationRegistry cancellationRegistry,
                               TaskExecutionStore store,
-                              AgentExecutionService agentExecutionService) {
+                              AgentExecutionService agentExecutionService,
+                              com.airp.model.repo.ArchitectureRunRepository architectureRuns,
+                              ArchitectureOrchestrator architectureOrchestrator) {
         this.taskLock = taskLock;
         this.cancellationRegistry = cancellationRegistry;
         this.store = store;
         this.agentExecutionService = agentExecutionService;
+        this.architectureRuns = architectureRuns;
+        this.architectureOrchestrator = architectureOrchestrator;
     }
 
     public void run(long taskId) {
@@ -45,6 +52,10 @@ public class ResearchTaskRunner {
         }
         cancellationRegistry.register(taskId);
         try {
+            if (architectureRuns.isArchitecture(taskId)) {
+                architectureOrchestrator.run(taskId);
+                return;
+            }
             StartedTask started = store.begin(taskId).orElse(null);
             if (started == null) {
                 return;
@@ -85,8 +96,12 @@ public class ResearchTaskRunner {
                 started.agent().modelProvider(),
                 started.agent().modelName(),
                 Path.of(started.project().projectPath()),
-                Duration.ofSeconds(started.task().timeoutSeconds()),
+                Duration.ofSeconds(started.agent().timeoutSeconds() != null
+                        ? started.agent().timeoutSeconds()
+                        : started.task().timeoutSeconds()),
                 () -> cancellationRegistry.requested(started.task().id()),
+                Map.of(),
+                null,
                 Map.of()
         );
     }

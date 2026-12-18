@@ -9,6 +9,7 @@ import com.airp.runtime.workspace.ReadOnlyWorkspacePreparer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 
 import java.nio.file.Path;
 import java.time.Duration;
@@ -18,6 +19,9 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * @author ryanvan
+ */
 @Configuration
 public class AirpRuntimeConfiguration {
 
@@ -59,8 +63,9 @@ public class AirpRuntimeConfiguration {
     @Bean
     public PiAgentExecutor piAgentExecutor(PiProcessManager processManager,
                                            PiRuntimeSettings settings,
-                                           ObjectMapper objectMapper) {
-        return new PiAgentExecutor(processManager, settings, objectMapper);
+                                           ObjectMapper objectMapper,
+                                           Environment environment) {
+        return new PiAgentExecutor(processManager, settings, objectMapper, environment.getProperty("PI_API_KEY"));
     }
 
     @Bean(destroyMethod = "shutdown")

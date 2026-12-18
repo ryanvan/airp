@@ -30,6 +30,11 @@ class TaskStateManagerTest {
         assertFalse(manager.transition(running.id(), TaskStatus.CANCELLED, TaskStatus.SUCCEEDED,
                 null, false, null, false, null, false));
         assertEquals(TaskStatus.CANCELLED, repository.findById(running.id()).orElseThrow().taskStatus());
+        ResearchTask timedOut = repository.insert(sample(TaskStatus.TIMEOUT));
+        assertTrue(manager.transition(timedOut.id(), TaskStatus.TIMEOUT, TaskStatus.QUEUED,
+                null, true, null, false, null, true));
+        assertFalse(manager.transition(running.id(), TaskStatus.CANCELLED, TaskStatus.QUEUED,
+                null, false, null, false, null, false));
     }
 
     @Test
@@ -95,6 +100,17 @@ class TaskStateManagerTest {
         }
 
         @Override
+        public void updateTimeout(long id, int timeoutSeconds) {
+            ResearchTask current = rows.get(id);
+            if (current == null) {
+                return;
+            }
+            rows.put(id, new ResearchTask(id, current.projectId(), current.taskName(), current.taskQuestion(),
+                    current.taskStatus(), current.priority(), current.agentType(), timeoutSeconds, current.errorMessage(),
+                    current.startedAt(), current.completedAt(), current.createdAt(), LocalDateTime.now(), current.version()));
+        }
+
+        @Override
         public synchronized int compareAndSet(Long id, TaskStatus expected, TaskStatus next, String errorMessage,
                                               boolean setError, LocalDateTime startedAt, boolean setStartedAt,
                                               LocalDateTime completedAt, boolean setCompletedAt, LocalDateTime updatedAt) {
@@ -117,6 +133,11 @@ class TaskStateManagerTest {
         @Override
         public int failUnfinished(String reason, LocalDateTime completedAt) {
             return 0;
+        }
+
+        @Override
+        public boolean delete(long id) {
+            return rows.remove(id) != null;
         }
 
         private static ResearchTask copy(Long id, ResearchTask task, TaskStatus status, String error,

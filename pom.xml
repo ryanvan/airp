@@ -36,6 +36,8 @@
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <mybatis-plus.version>3.5.9</mybatis-plus.version>
+        <!-- IDE 的 @NotNull/@Nullable 检查项只识别 org.jetbrains.annotations，这里统一版本。 -->
+        <jetbrains-annotations.version>26.1.0</jetbrains-annotations.version>
         <!-- 2.8.15+ 的 swagger-ui 路径模式需要 Spring Boot 3.4.7+，当前父 POM 是 3.4.5。 -->
         <springdoc.version>2.8.14</springdoc.version>
     </properties>
@@ -101,6 +103,11 @@
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
                 <version>${springdoc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.jetbrains</groupId>
+                <artifactId>annotations</artifactId>
+                <version>${jetbrains-annotations.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

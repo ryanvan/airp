@@ -17,12 +17,14 @@ public record TaskDetailResponse(
         LocalDateTime completedAt,
         List<ExecutionView> executions,
         String finalResult,
-        String errorMessage
+        String errorMessage,
+        Integer timeoutSeconds
 ) {
     public record ExecutionView(
             Long id,
             String executionId,
             ExecutionStatus status,
+            String inputContent,
             String outputContent,
             String errorMessage,
             LocalDateTime startedAt,

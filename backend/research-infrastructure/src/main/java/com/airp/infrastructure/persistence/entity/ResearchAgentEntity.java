@@ -18,6 +18,9 @@ public class ResearchAgentEntity {
     private String modelProvider;
     private String modelName;
     private Integer enabled;
+    private Integer timeoutSeconds;
+    private Integer maxRetries;
+    private Integer useCustomPrompt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -37,6 +40,12 @@ public class ResearchAgentEntity {
     public void setModelName(String modelName) { this.modelName = modelName; }
     public Integer getEnabled() { return enabled; }
     public void setEnabled(Integer enabled) { this.enabled = enabled; }
+    public Integer getTimeoutSeconds() { return timeoutSeconds; }
+    public void setTimeoutSeconds(Integer timeoutSeconds) { this.timeoutSeconds = timeoutSeconds; }
+    public Integer getMaxRetries() { return maxRetries; }
+    public void setMaxRetries(Integer maxRetries) { this.maxRetries = maxRetries; }
+    public Integer getUseCustomPrompt() { return useCustomPrompt; }
+    public void setUseCustomPrompt(Integer useCustomPrompt) { this.useCustomPrompt = useCustomPrompt; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

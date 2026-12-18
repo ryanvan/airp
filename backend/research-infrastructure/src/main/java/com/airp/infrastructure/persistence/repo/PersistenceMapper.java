@@ -105,6 +105,9 @@ final class PersistenceMapper {
                 entity.getModelProvider(),
                 entity.getModelName(),
                 entity.getEnabled() != null && entity.getEnabled() == 1,
+                entity.getTimeoutSeconds(),
+                entity.getMaxRetries() == null ? 0 : entity.getMaxRetries(),
+                entity.getUseCustomPrompt() != null && entity.getUseCustomPrompt() == 1,
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );

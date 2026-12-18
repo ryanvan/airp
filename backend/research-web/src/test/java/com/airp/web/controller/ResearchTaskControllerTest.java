@@ -1,6 +1,7 @@
 package com.airp.web.controller;
 
 import com.airp.model.domain.ResearchTask;
+import com.airp.model.domain.WorkflowStep;
 import com.airp.model.enums.AgentType;
 import com.airp.model.enums.TaskStatus;
 import com.airp.task.service.ResearchTaskService;
@@ -13,11 +14,13 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -53,6 +56,22 @@ class ResearchTaskControllerTest {
                 .andExpect(jsonPath("$.message").value("任务已提交"))
                 .andExpect(jsonPath("$.data.taskId").value(10001))
                 .andExpect(jsonPath("$.data.status").value("QUEUED"));
+    }
+
+    @Test
+    void stepsAndArtifactsAreReadable() throws Exception {
+        when(taskService.steps(9L)).thenReturn(List.of(new WorkflowStep(
+                AgentType.PROJECT_ANALYST, 1, "SUCCEEDED", null, null, null, null)));
+        when(taskService.artifactNames(9L)).thenReturn(List.of("project-analysis.md"));
+        when(taskService.artifact(9L, "project-analysis.md")).thenReturn("# 分析");
+        mockMvc.perform(get("/api/research/tasks/9/steps"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].agentType").value("PROJECT_ANALYST"))
+                .andExpect(jsonPath("$.data[0].group").value(1));
+        mockMvc.perform(get("/api/research/tasks/9/artifacts"))
+                .andExpect(jsonPath("$.data[0]").value("project-analysis.md"));
+        mockMvc.perform(get("/api/research/tasks/9/artifacts/project-analysis.md"))
+                .andExpect(jsonPath("$.data").value("# 分析"));
     }
 
     @Test

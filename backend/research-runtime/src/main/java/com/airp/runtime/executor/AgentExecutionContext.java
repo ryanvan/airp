@@ -2,6 +2,7 @@ package com.airp.runtime.executor;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
@@ -18,10 +19,12 @@ public record AgentExecutionContext(
         Path workingDirectory,
         Duration timeout,
         BooleanSupplier cancellation,
-        Map<String, String> environment
+        Map<String, String> environment,
+        List<String> tools
 ) {
     public AgentExecutionContext {
         environment = environment == null ? Map.of() : Map.copyOf(environment);
+        tools = tools == null ? List.of() : List.copyOf(tools);
         if (cancellation == null) {
             cancellation = () -> false;
         }

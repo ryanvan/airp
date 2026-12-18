@@ -5,13 +5,13 @@ import com.airp.model.enums.ExecutionStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
+/**
+ * @author ryanvan
+ */
 public interface AgentExecutionRepository {
 
     AgentExecution insert(AgentExecution execution);
-
-    Optional<AgentExecution> findByExecutionId(String executionId);
 
     List<AgentExecution> findByTaskId(Long taskId);
 
@@ -28,4 +28,10 @@ public interface AgentExecutionRepository {
                      LocalDateTime updatedAt);
 
     int failUnfinished(String reason, LocalDateTime completedAt);
+
+    /**
+     * 删除该任务下的全部执行记录。任务还没有执行记录时什么都不做，不算失败，
+     * 所以不返回受影响行数，避免调用方误把它当成错误信号。
+     */
+    void deleteByTaskId(long taskId);
 }

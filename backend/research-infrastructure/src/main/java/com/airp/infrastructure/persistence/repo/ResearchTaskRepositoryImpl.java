@@ -6,12 +6,16 @@ import com.airp.model.domain.ResearchTask;
 import com.airp.model.enums.TaskStatus;
 import com.airp.model.repo.ResearchTaskRepository;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * @author ryanvan
+ */
 @Repository
 public class ResearchTaskRepositoryImpl implements ResearchTaskRepository {
 
@@ -26,6 +30,14 @@ public class ResearchTaskRepositoryImpl implements ResearchTaskRepository {
         ResearchTaskEntity entity = PersistenceMapper.toEntity(task);
         mapper.insert(entity);
         return PersistenceMapper.toDomain(entity);
+    }
+
+    @Override
+    public void updateTimeout(long id, int timeoutSeconds) {
+        mapper.update(null, new LambdaUpdateWrapper<ResearchTaskEntity>()
+            .eq(ResearchTaskEntity::getId, id)
+            .set(ResearchTaskEntity::getTimeoutSeconds, timeoutSeconds)
+            .set(ResearchTaskEntity::getUpdatedAt, LocalDateTime.now()));
     }
 
     @Override
@@ -81,6 +93,11 @@ public class ResearchTaskRepositoryImpl implements ResearchTaskRepository {
     @Override
     public int failUnfinished(String reason, LocalDateTime completedAt) {
         return mapper.failUnfinished(reason, completedAt);
+    }
+
+    @Override
+    public boolean delete(long id) {
+        return mapper.deleteById(id) == 1;
     }
 
     private static long clampSize(long size) {

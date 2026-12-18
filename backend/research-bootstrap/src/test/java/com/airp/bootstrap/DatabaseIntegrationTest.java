@@ -34,6 +34,8 @@ class DatabaseIntegrationTest {
         assumeTrue(Files.exists(schema), "找不到 schema.sql");
         try (MySQLContainer<?> mysql = new MySQLContainer<>("mysql:8.4");
              GenericContainer<?> redis = new GenericContainer<>("redis:7").withExposedPorts(6379)) {
+            // schema.sql 固定建库并切换到 airp，容器必须用同名库，否则 getJdbcUrl() 指到的 test 库里没有表。
+            mysql.withDatabaseName("airp");
             mysql.withCopyFileToContainer(MountableFile.forHostPath(schema), "/docker-entrypoint-initdb.d/01-schema.sql");
             mysql.start();
             redis.start();
